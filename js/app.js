@@ -233,7 +233,8 @@
       DATA = json;
       DATA.forEach(function(p, i){ p._idx = i; p._slug = slugify(p.name); });
       MATCHED_COUNT = DATA.filter(function(p){ return p.matched; }).length;
-      sideFoot.innerHTML = DATA.length + ' fiches &middot; ' + MATCHED_COUNT + ' avec étiquette officielle<br>' + (DATA.length - MATCHED_COUNT) + ' à compléter (marquées <span class="dot-tbd">&bull;</span>)';
+      sideFoot.innerHTML = DATA.length + ' fiches &middot; ' + MATCHED_COUNT + ' avec étiquette officielle<br>' + (DATA.length - MATCHED_COUNT) + ' à compléter (marquées <span class="dot-tbd">&bull;</span>)' +
+        '<div class="credit">Site by <a href="https://www.nextwavesn.com/" target="_blank" rel="noopener">NextWave</a></div>';
       window.addEventListener('hashchange', route);
       renderNav('');
       route();

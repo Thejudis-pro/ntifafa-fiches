@@ -221,6 +221,17 @@ a{ color:inherit; }
   color: var(--text-faint);
   line-height:1.7;
 }
+.credit{
+  margin-top:10px;
+  padding-top:10px;
+  border-top: 1px solid var(--line);
+}
+.credit a{
+  color: var(--text-faint);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+.credit a:hover{ color: var(--gold); border-bottom-color: var(--gold-dim); }
 
 /* ---------- Mobile top bar ---------- */
 .mobile-bar{
