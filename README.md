@@ -1,39 +1,78 @@
 # Fiches N'tifafa Beauty — site web
 
-Catalogue de fiches produits pour N'tifafa Beauty (Dakar). Site statique, aucun framework, aucune étape de build.
+Catalogue de fiches produits pour N'tifafa Beauty (Dakar), conçu mobile-first. Les fiches sont
+stockées dans une base Postgres et éditables depuis un espace admin protégé par mot de passe
+(`/admin`).
 
 ## Structure
 
 ```
-index.html          shell HTML (sidebar + zone de contenu)
-css/styles.css       tous les styles (identité de marque : couleurs, typographies, motif)
-js/app.js            logique de l'app (routage par hash, recherche, rendu des fiches)
-data/products.json   les 67 fiches produits (source de données)
-images/               photos produits (40 fichiers .jpg)
-vercel.json           config Vercel (URLs propres)
+index.html            shell HTML du catalogue public (sidebar + zone de contenu)
+admin.html             espace admin (login + édition des fiches)
+css/styles.css         styles du catalogue public (identité de marque)
+css/admin.css          styles de l'espace admin
+js/app.js              logique du catalogue public (routage par hash, recherche, rendu)
+js/admin.js            logique de l'espace admin (login, liste, formulaire d'édition)
+api/products.js        API — GET liste des produits (public), PUT mise à jour (admin)
+api/login.js           API — connexion admin (vérifie le mot de passe, pose un cookie de session)
+api/logout.js          API — déconnexion
+api/me.js               API — sait si la session courante est authentifiée
+lib/db.js               connexion Postgres (@vercel/postgres)
+lib/auth.js             signature/vérification des cookies de session (JWT)
+scripts/migrate.js      importe data/products.json dans la table Postgres `products`
+scripts/hash-password.js  génère un hash bcrypt pour le mot de passe admin
+data/products.json      les fiches produits d'origine (utilisées uniquement par le script de migration)
+images/                  photos produits
+vercel.json              config Vercel (URLs propres)
 ```
 
-Le site est une SPA très simple : chaque fiche est accessible via une URL du type
-`index.html#/nom-du-produit`. Pas de serveur, pas de base de données — tout est lu depuis
-`data/products.json` au chargement de la page.
+Le catalogue public est une SPA : chaque fiche est accessible via une URL du type
+`index.html#/nom-du-produit`. Les données ne sont plus lues depuis `data/products.json` au
+chargement — elles viennent de l'API `/api/products`, elle-même connectée à Postgres.
+
+## Mise en place de la base de données et de l'admin (à faire une fois)
+
+1. **Créer la base Postgres sur Vercel** : dans le dashboard du projet Vercel → onglet
+   **Storage** → **Create Database** → **Postgres** (offert par Neon, gratuit pour ce volume de
+   données). Une fois connectée au projet, Vercel ajoute automatiquement les variables
+   d'environnement `POSTGRES_URL` etc.
+2. **Définir les secrets admin**, dans Project Settings → Environment Variables :
+   - `ADMIN_USERNAME` — l'identifiant de connexion admin (ex. `ntifafa`)
+   - `ADMIN_PASSWORD_HASH` — un hash bcrypt du mot de passe (généré avec la commande ci-dessous,
+     jamais le mot de passe en clair)
+   - `SESSION_SECRET` — une chaîne aléatoire longue (ex. `openssl rand -hex 32`), utilisée pour
+     signer les cookies de session
+
+   ```bash
+   node scripts/hash-password.js "le-mot-de-passe-choisi"
+   ```
+
+3. **Récupérer les variables en local et migrer les données** :
+
+   ```bash
+   npm install
+   vercel env pull .env.local
+   node --env-file=.env.local scripts/migrate.js
+   ```
+
+   Ce script crée la table `products` si besoin et y importe les 67 fiches de
+   `data/products.json`. Il peut être relancé sans risque (upsert par slug).
+4. Redéployer (`git push`, ou `vercel deploy --prod`) pour que les nouvelles variables
+   d'environnement soient prises en compte par les fonctions API.
+5. Se connecter sur `https://<votre-site>/admin` avec `ADMIN_USERNAME` / le mot de passe choisi.
 
 ## Aperçu en local
 
-Comme `app.js` charge `data/products.json` via `fetch()`, il faut un vrai serveur HTTP local
-(ouvrir `index.html` directement avec un double-clic, en `file://`, ne fonctionnera pas à cause
-des restrictions de sécurité du navigateur sur `fetch`).
-
-Deux options simples, à lancer depuis le dossier `site/` :
+Le site dépend maintenant de fonctions serverless (`/api/*`) et d'une base Postgres, donc un
+simple serveur statique (`npx serve .`) ne suffit plus pour l'admin ni pour charger les fiches.
+Utiliser le CLI Vercel, qui simule aussi les fonctions API :
 
 ```bash
-# Option 1 — si Node.js est installé
-npx serve .
-
-# Option 2 — si Python est installé
-python3 -m http.server 8000
+npm install
+vercel dev
 ```
 
-Puis ouvrir `http://localhost:3000` (ou `:8000`) dans le navigateur.
+Puis ouvrir l'URL locale affichée (en général `http://localhost:3000`).
 
 ## Mettre en ligne sur GitHub
 
@@ -70,19 +109,19 @@ dans Project Settings → Domains.
 
 ## Mettre à jour le contenu plus tard
 
-- **Modifier une fiche** : éditer l'entrée correspondante dans `data/products.json` (nom,
-  description, ingrédients INCI, PAO, lot, code-barre EAN, PCB, etc.), puis commit + push —
-  Vercel redéploie automatiquement.
-- **Ajouter/changer une photo** : déposer le fichier dans `images/`, puis renseigner son chemin
-  relatif (ex. `"images/mon-produit.jpg"`) dans le champ `"photo"` du produit correspondant dans
-  `data/products.json`.
-- **Le champ `"matched"`** indique si la fiche a été complétée à partir d'une étiquette
-  officielle réelle (`true`) ou si elle reprend seulement les infos du site en attendant
-  l'étiquette (`false`, affichée avec un bandeau "Fiche à compléter" et un point doré • dans le
-  menu).
-- **Le champ `"note"`** sert à signaler une anomalie visible sur la fiche (ex. incohérence entre
-  l'étiquette et le site, code-barre partagé avec un autre produit). Laisser vide (`""` ou
-  absent) une fois l'anomalie résolue.
+- **Modifier une fiche** (nom, description, ingrédients INCI, PAO, lot, code-barre EAN, PCB,
+  etc.) : se connecter sur `/admin`, choisir le produit et enregistrer — c'est immédiat, aucun
+  commit ni redéploiement nécessaire. `data/products.json` n'est plus lu en production ; il ne
+  sert qu'à réimporter les données de départ via `scripts/migrate.js` si la base est recréée.
+- **Ajouter/changer une photo** : déposer le fichier dans `images/`, commit + push (Vercel
+  redéploie les fichiers statiques), puis renseigner son chemin relatif (ex.
+  `images/mon-produit.jpg`) dans le champ **Photo** de la fiche depuis `/admin`.
+- **Le champ « Fiche complétée à partir de l'étiquette officielle »** indique si la fiche reprend
+  une étiquette officielle réelle (coché) ou seulement les infos du site en attendant l'étiquette
+  (décoché, affiché avec un bandeau "Fiche à compléter" et un point doré • dans le menu).
+- **Le champ « Note / anomalie »** sert à signaler une anomalie visible sur la fiche (ex.
+  incohérence entre l'étiquette et le site, code-barre partagé avec un autre produit). Le vider
+  une fois l'anomalie résolue.
 
 ## Note sur les données
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Fiches N'tifafa Beauty</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div id="loginView" class="admin-login">
+  <form id="loginForm" class="login-card">
+    <div class="wordmark">N'tifafa <span>Beauty</span></div>
+    <div class="side-sub" style="margin-bottom:22px;">Espace admin</div>
+    <div class="admin-field">
+      <div class="field-label">Identifiant</div>
+      <input id="loginUser" type="text" autocomplete="username" required>
+    </div>
+    <div class="admin-field">
+      <div class="field-label">Mot de passe</div>
+      <input id="loginPass" type="password" autocomplete="current-password" required>
+    </div>
+    <div id="loginError" class="login-error" hidden></div>
+    <button class="menu-btn admin-submit" type="submit">Se connecter</button>
+  </form>
+</div>
+
+<div id="adminView" class="admin-app" hidden>
+  <header class="admin-header">
+    <div class="wordmark">N'tifafa <span>Beauty</span></div>
+    <button class="menu-btn" id="logoutBtn" type="button">Se déconnecter</button>
+  </header>
+  <div class="admin-body">
+    <aside class="admin-list" id="adminList"></aside>
+    <main class="admin-editor" id="adminEditor">
+      <div class="loading" style="height:auto;padding:60px 0;">Sélectionnez un produit à gauche.</div>
+    </main>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>
