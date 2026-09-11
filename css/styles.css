@@ -16,50 +16,80 @@
   --radius: 3px;
 }
 
+/* ============================================================
+   Mobile-first base. Everything below is written for a phone
+   screen first; the desktop two-pane layout is layered on top
+   via the (min-width: 861px) query further down.
+   ============================================================ */
 *{box-sizing:border-box;}
-html,body{margin:0;padding:0;height:100%;}
+html,body{margin:0;padding:0;}
+html{ height:100%; }
 body{
+  min-height:100%;
+  min-height:100dvh;
   background:var(--ink);
   color:var(--text);
   font-family:"Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing:antialiased;
-  overflow:hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 ::selection{ background: rgba(249,216,147,0.35); color:var(--ink); }
 
 a{ color:inherit; }
+button{ touch-action:manipulation; }
 
 .app{
-  display:grid;
-  grid-template-columns: 320px 1fr;
-  height:100vh;
+  display:block;
+  min-height:100vh;
+  min-height:100dvh;
 }
-@media (max-width: 860px){
-  .app{ grid-template-columns: 1fr; }
+
+/* Sidebar is an off-canvas drawer by default (mobile-first) */
+.sidebar{
+  display:flex;
+  position:fixed;
+  inset:0 auto 0 0;
+  z-index:30;
+  width:min(340px, 86vw);
+  height:100vh;
+  height:100dvh;
+  transform: translateX(-100%);
+  transition: transform 0.28s ease;
+  box-shadow: 24px 0 48px rgba(0,0,0,0.5);
+}
+.sidebar.open{ transform: translateX(0); }
+.sidebar-close{ display:flex; }
+.sidebar-backdrop{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:25;
+  background: rgba(0,0,0,0.55);
+  opacity:0;
+  pointer-events:none;
+  transition: opacity 0.28s ease;
+}
+.sidebar-backdrop.show{ opacity:1; pointer-events:auto; }
+
+/* ---------- Desktop: static two-pane layout ---------- */
+@media (min-width: 861px){
+  body{ overflow:hidden; }
+  .app{
+    display:grid;
+    grid-template-columns: 320px 1fr;
+    height:100vh;
+  }
   .sidebar{
-    display:flex;
-    position:fixed;
-    inset:0 auto 0 0;
-    z-index:30;
-    width:min(340px, 86vw);
-    transform: translateX(-100%);
-    transition: transform 0.28s ease;
-    box-shadow: 24px 0 48px rgba(0,0,0,0.5);
+    position:static;
+    width:auto;
+    height:100vh;
+    transform:none;
+    transition:none;
+    box-shadow:none;
   }
-  .sidebar.open{ transform: translateX(0); }
-  .mobile-bar{ display:flex !important; }
-  .sidebar-close{ display:flex; }
-  .sidebar-backdrop{
-    display:block;
-    position:fixed;
-    inset:0;
-    z-index:25;
-    background: rgba(0,0,0,0.55);
-    opacity:0;
-    pointer-events:none;
-    transition: opacity 0.28s ease;
-  }
-  .sidebar-backdrop.show{ opacity:1; pointer-events:auto; }
+  .sidebar-close{ display:none; }
+  .sidebar-backdrop{ display:none !important; }
+  .mobile-bar{ display:none !important; }
 }
 
 /* ---------- Motif — repeating chevron linework from the brand charte ---------- */
@@ -90,32 +120,30 @@ a{ color:inherit; }
 .sidebar{
   background: var(--panel);
   border-right: 1px solid var(--line);
-  display:flex;
   flex-direction:column;
-  height:100vh;
 }
 .side-head{
   position:relative;
   padding: 22px 20px 16px;
+  padding-top: calc(22px + env(safe-area-inset-top));
   border-bottom: 1px solid var(--line);
 }
 .sidebar-close{
   display:none;
   position:absolute;
-  top:14px; right:14px;
-  width:30px; height:30px;
+  top: calc(14px + env(safe-area-inset-top)); right:14px;
+  width:38px; height:38px;
   align-items:center;
   justify-content:center;
   background: rgba(255,255,255,0.06);
   border:1px solid var(--line-strong);
   border-radius: var(--radius);
   color: var(--text);
-  font-size:20px;
+  font-size:22px;
   line-height:1;
   cursor:pointer;
 }
 .sidebar-close:hover{ border-color: var(--gold-dim); color: var(--gold); }
-.sidebar-backdrop{ display:none; }
 .wordmark{
   font-family:"Italiana", "Times New Roman", serif;
   font-weight:400;
@@ -144,7 +172,8 @@ a{ color:inherit; }
   border-radius: var(--radius);
   color: var(--text);
   font-family:"Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size:13.5px;
+  font-size:16px;
+  min-height:44px;
   padding: 9px 12px;
   outline: none;
 }
@@ -154,7 +183,11 @@ a{ color:inherit; }
 .nav-scroll{
   flex:1;
   overflow-y:auto;
+  overscroll-behavior:contain;
   padding: 6px 0 24px;
+}
+@media (min-width: 861px){
+  .search-input{ font-size:13.5px; min-height:0; }
 }
 .nav-group + .nav-group{ margin-top: 4px; }
 .nav-group-head{
@@ -175,15 +208,19 @@ a{ color:inherit; }
   justify-content:space-between;
   gap:10px;
   width:100%;
+  min-height:48px;
   text-align:left;
   background:none;
   border:none;
   cursor:pointer;
   padding: 9px 20px;
   font-family:"Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size:13.5px;
+  font-size:14.5px;
   color: var(--text-dim);
   border-left: 2px solid transparent;
+}
+@media (min-width: 861px){
+  .nav-item{ min-height:0; font-size:13.5px; }
 }
 .nav-item:hover{ background: rgba(255,255,255,0.04); color: var(--text); }
 .nav-item.active{
@@ -214,7 +251,7 @@ a{ color:inherit; }
 }
 
 .side-foot{
-  padding: 14px 20px 18px;
+  padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   font-family:"Poppins", sans-serif;
   font-size:10.5px;
@@ -235,10 +272,11 @@ a{ color:inherit; }
 
 /* ---------- Mobile top bar ---------- */
 .mobile-bar{
-  display:none;
+  display:flex;
   align-items:center;
   justify-content:space-between;
   padding: 14px 18px;
+  padding-top: calc(14px + env(safe-area-inset-top));
   border-bottom:1px solid var(--line);
   background: var(--panel);
   position:sticky;
@@ -255,20 +293,23 @@ a{ color:inherit; }
   font-size:11px;
   letter-spacing:0.08em;
   text-transform:uppercase;
-  padding: 7px 12px;
+  padding: 10px 16px;
+  min-height:44px;
   border-radius: var(--radius);
   cursor:pointer;
 }
 
 /* ---------- Main pane ---------- */
-.main{
-  height:100vh;
-  overflow-y:auto;
-}
+.main{ }
 .sheet{
   max-width:760px;
   margin:0 auto;
-  padding: clamp(28px,5vw,64px) clamp(20px,4vw,32px) 80px;
+  padding: clamp(20px,5vw,64px) clamp(16px,4vw,32px) calc(60px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 861px){
+  .main{ height:100vh; overflow-y:auto; }
+  .sheet{ padding: clamp(28px,5vw,64px) clamp(20px,4vw,32px) 80px; }
 }
 
 .eyebrow{
@@ -511,6 +552,7 @@ footer.source{
   letter-spacing:0.06em;
   text-transform:uppercase;
   padding: 9px 14px;
+  min-height:44px;
   border-radius: var(--radius);
   cursor:pointer;
   max-width:48%;
@@ -576,6 +618,7 @@ footer.source{
   align-items:center;
   justify-content:center;
   height:100vh;
+  height:100dvh;
   font-family:"Poppins", sans-serif;
   font-size:12px;
   letter-spacing:0.14em;
